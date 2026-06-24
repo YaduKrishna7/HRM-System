@@ -1,0 +1,135 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+
+{% block title %}{% if object %}Edit{% else %}Create{% endif %} Employee{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white">
+                    <h3 class="mb-0">
+                        <i class="bi bi-person-plus me-2"></i>
+                        {% if object %}Edit Employee{% else %}Create New Employee{% endif %}
+                    </h3>
+                </div>
+                
+                <div class="card-body">
+                    <form method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        
+                        <div class="row mb-4">
+                            <div class="col-md-4">
+                                <h5 class="border-bottom pb-2 mb-3">Personal Information</h5>
+                                
+                                <div class="mb-3">
+                                    <label class="form-label">Employee ID</label>
+                                    <input type="text" class="form-control" 
+                                           value="{{ form.instance.employee_id|default:'Auto-generated' }}" disabled>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    {{ form.user|as_crispy_field }}
+                                </div>
+                                
+                                <div class="mb-3">
+                                    {{ form.photo|as_crispy_field }}
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-8">
+                                <h5 class="border-bottom pb-2 mb-3">Employment Details</h5>
+                                
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        {{ form.department|as_crispy_field }}
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        {{ form.position|as_crispy_field }}
+                                    </div>
+                                </div>
+                                
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        {{ form.employment_type|as_crispy_field }}
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        {{ form.salary|as_crispy_field }}
+                                    </div>
+                                </div>
+                                
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        {{ form.hire_date|as_crispy_field }}
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        {{ form.termination_date|as_crispy_field }}
+                                    </div>
+                                </div>
+                                
+                                <h5 class="border-bottom pb-2 mb-3 mt-4">Contact Information</h5>
+                                
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        {{ form.emergency_contact|as_crispy_field }}
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        {{ form.emergency_phone|as_crispy_field }}
+                                    </div>
+                                </div>
+                                
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        {{ form.bank_name|as_crispy_field }}
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        {{ form.bank_account|as_crispy_field }}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="d-flex justify-content-between">
+                            <a href="{% if object %}{% url 'employees:employee_detail' object.pk %}{% else %}{% url 'employees:employee_list' %}{% endif %}" 
+                               class="btn btn-secondary">
+                                <i class="bi bi-arrow-left me-1"></i> Cancel
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                {% if object %}
+                                <i class="bi bi-check-circle me-1"></i> Update
+                                {% else %}
+                                <i class="bi bi-plus-circle me-1"></i> Create
+                                {% endif %}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize date pickers
+    const dateInputs = document.querySelectorAll('input[type="date"]');
+    dateInputs.forEach(input => {
+        if (!input.value) {
+            const today = new Date().toISOString().split('T')[0];
+            input.value = today;
+        }
+    });
+    
+    // Department change handler
+    const departmentSelect = document.getElementById('id_department');
+    if (departmentSelect) {
+        departmentSelect.addEventListener('change', function() {
+            console.log('Department changed to:', this.value);
+        });
+    }
+});
+</script>
+{% endblock %}

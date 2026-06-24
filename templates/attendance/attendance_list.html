@@ -1,0 +1,155 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Attendance Records{% endblock %}
+
+{% block content %}
+<div class="card shadow-sm">
+    <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+        <h3 class="mb-0"><i class="bi bi-calendar-check me-2"></i>Attendance Records</h3>
+        <div>
+            {% if perms.attendance.add_attendance %}
+            <a href="{% url 'attendance:mark' %}" class="btn btn-light btn-sm">
+                <i class="bi bi-plus-circle me-1"></i> Mark Attendance
+            </a>
+            {% endif %}
+            {% if perms.attendance.bulk_mark_attendance %}
+            <a href="{% url 'attendance:bulk_mark' %}" class="btn btn-light btn-sm ms-2">
+                <i class="bi bi-collection me-1"></i> Bulk Mark
+            </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="card-body">
+        <!-- Filter form -->
+        <form method="get" class="row mb-4 g-3">
+            <div class="col-md-3">
+                <select name="employee" class="form-select" onchange="this.form.submit()">
+                    <option value="">All Employees</option>
+                    {% for emp in employees %}
+                    <option value="{{ emp.pk }}" {% if request.GET.employee == emp.pk|stringformat:"s" %}selected{% endif %}>
+                        {{ emp.get_full_name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="status" class="form-select" onchange="this.form.submit()">
+                    <option value="">All Status</option>
+                    {% for status in status_choices %}
+                    <option value="{{ status.0 }}" {% if request.GET.status == status.0 %}selected{% endif %}>
+                        {{ status.1 }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <input type="date" name="date_from" class="form-control" value="{{ request.GET.date_from }}">
+            </div>
+            <div class="col-md-3">
+                <input type="date" name="date_to" class="form-control" value="{{ request.GET.date_to }}">
+            </div>
+            <div class="col-md-1">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-funnel"></i>
+                </button>
+            </div>
+        </form>
+
+        <!-- Attendance table -->
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>Date</th>
+                        <th>Check In</th>
+                        <th>Check Out</th>
+                        <th>Status</th>
+                        <th>Hours</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for att in attendances %}
+                    <tr>
+                        <td>{{ att.date|date:"M d, Y" }}</td>
+                        <td>
+                            <div class="d-flex align-items-center">
+                                {% if att.employee.profile_pic %}
+                                <img src="{{ att.employee.profile_pic.url }}" width="40" height="40" 
+                                     class="rounded-circle me-2" alt="{{ att.employee.get_full_name }}">
+                                {% endif %}
+                                <div>
+                                    <div class="fw-bold">{{ att.employee.get_full_name }}</div>
+                                    <small class="text-muted">{{ att.employee.department|default:"-" }}</small>
+                                </div>
+                            </div>
+                        </td>
+                        <td>{{ att.check_in|time:"H:i"|default:"-" }}</td>
+                        <td>{{ att.check_out|time:"H:i"|default:"-" }}</td>
+                        <td>
+                            <span class="badge 
+                                {% if att.status == 'P' %}bg-success
+                                {% elif att.status == 'A' %}bg-danger
+                                {% elif att.status == 'L' %}bg-warning text-dark
+                                {% else %}bg-info text-dark{% endif %}">
+                                {{ att.get_status_display }}
+                            </span>
+                        </td>
+                        <td>{{ att.hours_worked }}</td>
+                        <td>
+                            {% if perms.attendance.change_attendance %}
+                            <a href="{% url 'attendance:update' att.pk %}" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="text-center py-4">
+                            <i class="bi bi-calendar-x display-6 text-muted"></i>
+                            <p class="mt-2">No attendance records found</p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Pagination -->
+{% if is_paginated %}
+<nav aria-label="Page navigation" class="mt-4">
+    <ul class="pagination justify-content-center">
+        {% if page_obj.has_previous %}
+        <li class="page-item">
+            <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% for key,value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                <i class="bi bi-chevron-left"></i>
+            </a>
+        </li>
+        {% endif %}
+        
+        {% for num in page_obj.paginator.page_range %}
+        {% if page_obj.number == num %}
+        <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+        {% else %}
+        <li class="page-item">
+            <a class="page-link" href="?page={{ num }}{% for key,value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">{{ num }}</a>
+        </li>
+        {% endif %}
+        {% endfor %}
+        
+        {% if page_obj.has_next %}
+        <li class="page-item">
+            <a class="page-link" href="?page={{ page_obj.next_page_number }}{% for key,value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                <i class="bi bi-chevron-right"></i>
+            </a>
+        </li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
+{% endblock %}

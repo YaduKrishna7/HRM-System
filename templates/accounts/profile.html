@@ -1,0 +1,125 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+
+{% block title %}My Profile{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div class="card shadow-lg">
+                <div class="card-header bg-primary text-white">
+                    <h2 class="mb-0">
+                        <i class="bi bi-person-badge me-2"></i>My Profile
+                    </h2>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <!-- Profile Picture Column -->
+                        <div class="col-md-4 text-center border-end">
+                            <div class="mb-4">
+                                {% if user.profile_pic %}
+                                    <img src="{{ user.profile_pic.url }}" 
+                                         class="img-thumbnail rounded-circle" 
+                                         style="width: 200px; height: 200px; object-fit: cover;"
+                                         alt="Profile Picture">
+                                {% else %}
+                                    <div class="bg-light rounded-circle d-flex align-items-center justify-content-center mx-auto" 
+                                         style="width: 200px; height: 200px;">
+                                        <i class="bi bi-person text-muted" style="font-size: 5rem;"></i>
+                                    </div>
+                                {% endif %}
+                            </div>
+
+                            {% if user.employee %}
+                                <div class="mt-4">
+                                    <h5 class="border-bottom pb-2">Employment Details</h5>
+                                    <ul class="list-unstyled">
+                                        <li class="mb-2">
+                                            <strong>ID:</strong> {{ user.employee.employee_id }}
+                                        </li>
+                                        <li class="mb-2">
+                                            <strong>Position:</strong> {{ user.employee.position }}
+                                        </li>
+                                        <li class="mb-2">
+                                            <strong>Department:</strong> {{ user.employee.department.name }}
+                                        </li>
+                                        <li class="mb-2">
+                                            <strong>Salary:</strong> ${{ user.employee.salary }}
+                                        </li>
+                                        <li class="mb-2">
+                                            <strong>Hire Date:</strong> {{ user.employee.hire_date|date:"M d, Y" }}
+                                        </li>
+                                    </ul>
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Form Column -->
+                        <div class="col-md-8 ps-4">
+                            <form method="POST" enctype="multipart/form-data" class="needs-validation" novalidate>
+                                {% csrf_token %}
+                                
+                                <div class="mb-4">
+                                    <h5 class="border-bottom pb-2 mb-3">Personal Information</h5>
+                                    <div class="row g-3">
+                                        <div class="col-md-6">
+                                            {{ form.username|as_crispy_field }}
+                                        </div>
+                                        <div class="col-md-6">
+                                            {{ form.email|as_crispy_field }}
+                                        </div>
+                                        <div class="col-md-6">
+                                            {{ form.first_name|as_crispy_field }}
+                                        </div>
+                                        <div class="col-md-6">
+                                            {{ form.last_name|as_crispy_field }}
+                                        </div>
+                                        <div class="col-md-6">
+                                            {{ form.phone|as_crispy_field }}
+                                        </div>
+                                        <div class="col-md-6">
+                                            {{ form.profile_pic|as_crispy_field }}
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {% if user.employee %}
+                                    <div class="mb-4">
+                                        <h5 class="border-bottom pb-2 mb-3">Contact Information</h5>
+                                        <div class="row g-3">
+                                            <div class="col-md-6">
+                                                <label class="form-label">Emergency Contact</label>
+                                                <input type="text" class="form-control" 
+                                                       value="{{ user.employee.emergency_contact }}" readonly>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label class="form-label">Bank Account</label>
+                                                <input type="text" class="form-control" 
+                                                       value="{{ user.employee.bank_account }}" readonly>
+                                            </div>
+                                            <div class="col-12">
+                                                <label class="form-label">Address</label>
+                                                <textarea class="form-control" rows="3" readonly>{{ user.employee.address }}</textarea>
+                                            </div>
+                                        </div>
+                                    </div>
+                                {% endif %}
+
+                                <div class="d-flex justify-content-between mt-4">
+                                    <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary">
+                                        <i class="bi bi-arrow-left me-1"></i> Back to Dashboard
+                                    </a>
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="bi bi-save me-1"></i> Save Changes
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

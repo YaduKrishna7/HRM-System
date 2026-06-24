@@ -1,0 +1,398 @@
+{% extends 'base.html' %}
+
+{% block title %}Payroll Records{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">Payroll Records</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        {% if request.user.role in 'HR,ADMIN' %}
+        <a href="{% url 'payroll:payroll_create' %}" class="btn btn-primary me-2">
+            <i class="fas fa-plus me-1"></i> Add New
+        </a>
+        <div class="dropdown">
+            <button class="btn btn-secondary dropdown-toggle" type="button" id="exportDropdown" data-bs-toggle="dropdown">
+                <i class="fas fa-download me-1"></i> Export
+            </button>
+            <ul class="dropdown-menu">
+                <li><a class="dropdown-item" href="{% url 'payroll:export_payroll' %}?format=csv">
+                    <i class="fas fa-file-csv me-1"></i> CSV
+                </a></li>
+                <li><a class="dropdown-item" href="{% url 'payroll:export_payroll' %}?format=excel">
+                    <i class="fas fa-file-excel me-1"></i> Excel
+                </a></li>
+                <li><a class="dropdown-item" href="{% url 'payroll:export_payroll' %}?format=pdf">
+                    <i class="fas fa-file-pdf me-1"></i> PDF
+                </a></li>
+            </ul>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Stats Cards -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card stat-card total-paid">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted mb-2">Total Paid</h6>
+                        <h4 class="mb-0">${{ total_paid|floatformat:2 }}</h4>
+                    </div>
+                    <div class="bg-primary bg-opacity-10 p-3 rounded">
+                        <i class="fas fa-wallet text-primary fs-3"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card stat-card avg-salary">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted mb-2">Avg. Net Salary</h6>
+                        <h4 class="mb-0">${{ avg_net_salary|floatformat:2 }}</h4>
+                    </div>
+                    <div class="bg-info bg-opacity-10 p-3 rounded">
+                        <i class="fas fa-chart-line text-info fs-3"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card stat-card pending">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted mb-2">Pending Payments</h6>
+                        <h4 class="mb-0">{{ pending_payments }}</h4>
+                    </div>
+                    <div class="bg-warning bg-opacity-10 p-3 rounded">
+                        <i class="fas fa-clock text-warning fs-3"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Filters -->
+<div class="d-flex flex-wrap gap-2 mb-3">
+    <a href="?status=paid" class="btn btn-sm btn-outline-success {% if request.GET.status == 'paid' %}active{% endif %}">
+        <i class="fas fa-check-circle me-1"></i> Paid
+    </a>
+    <a href="?status=pending" class="btn btn-sm btn-outline-warning {% if request.GET.status == 'pending' %}active{% endif %}">
+        <i class="fas fa-clock me-1"></i> Pending
+    </a>
+    <a href="?period=this_month" class="btn btn-sm btn-outline-info {% if request.GET.period == 'this_month' %}active{% endif %}">
+        <i class="fas fa-calendar me-1"></i> This Month
+    </a>
+    <a href="?period=last_month" class="btn btn-sm btn-outline-primary {% if request.GET.period == 'last_month' %}active{% endif %}">
+        <i class="fas fa-calendar-minus me-1"></i> Last Month
+    </a>
+    <a href="?period=this_year" class="btn btn-sm btn-outline-secondary {% if request.GET.period == 'this_year' %}active{% endif %}">
+        <i class="fas fa-calendar-alt me-1"></i> This Year
+    </a>
+</div>
+
+<!-- Search and Filter Card -->
+<div class="card mb-4">
+    <div class="card-header">
+        <i class="fas fa-search me-1"></i> Search & Filter
+    </div>
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-4">
+                <div class="input-group">
+                    <span class="input-group-text"><i class="fas fa-search"></i></span>
+                    {{ search_form.search }}
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="input-group">
+                    <span class="input-group-text"><i class="fas fa-money-bill-wave"></i></span>
+                    {{ search_form.is_paid }}
+                </div>
+            </div>
+            <div class="col-md-2">
+                <div class="input-group">
+                    <span class="input-group-text"><i class="fas fa-calendar-start"></i></span>
+                    {{ search_form.date_from }}
+                </div>
+            </div>
+            <div class="col-md-2">
+                <div class="input-group">
+                    <span class="input-group-text"><i class="fas fa-calendar-end"></i></span>
+                    {{ search_form.date_to }}
+                </div>
+            </div>
+            <div class="col-md-1 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary w-100" data-bs-toggle="tooltip" title="Apply filters">
+                    <i class="fas fa-filter"></i> Filter
+                </button>
+            </div>
+        </form>
+        <div class="mt-2">
+            <a href="?" class="btn btn-sm btn-outline-secondary">
+                <i class="fas fa-times me-1"></i> Clear Filters
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Bulk Actions -->
+{% if request.user.role in 'HR,ADMIN' %}
+<div class="d-flex justify-content-between mb-3">
+    <div class="form-check">
+        <input class="form-check-input" type="checkbox" id="selectAll">
+        <label class="form-check-label" for="selectAll">
+            Select all
+        </label>
+    </div>
+    <div>
+        <button class="btn btn-sm btn-outline-success me-1" id="markPaidBtn">
+            <i class="fas fa-check-circle me-1"></i> Mark as Paid
+        </button>
+        <button class="btn btn-sm btn-outline-danger" id="deleteSelectedBtn">
+            <i class="fas fa-trash-alt me-1"></i> Delete Selected
+        </button>
+    </div>
+</div>
+{% endif %}
+
+<!-- Payroll Records Table -->
+<div class="card">
+    <div class="card-header">
+        <i class="fas fa-table me-1"></i> Payroll Records
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        {% if request.user.role in 'HR,ADMIN' %}
+                        <th width="40">
+                            <input type="checkbox" id="selectAllRows" class="form-check-input">
+                        </th>
+                        {% endif %}
+                        <th>Employee</th>
+                        <th>Employee ID</th>
+                        <th>Pay Period</th>
+                        <th class="text-end">Net Salary</th>
+                        <th>Status</th>
+                        <th>Payment Date</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for payroll in payrolls %}
+                    <tr>
+                        {% if request.user.role in 'HR,ADMIN' %}
+                        <td>
+                            <input type="checkbox" class="form-check-input row-checkbox" value="{{ payroll.id }}">
+                        </td>
+                        {% endif %}
+                        <td>{{ payroll.employee.user.get_full_name }}</td>
+                        <td>{{ payroll.employee.employee_id }}</td>
+                        <td>
+                            {{ payroll.pay_period_start|date:"M d" }} - {{ payroll.pay_period_end|date:"M d, Y" }}
+                        </td>
+                        <td class="text-end">${{ payroll.net_salary|floatformat:2 }}</td>
+                        <td>
+                            {% if payroll.is_paid %}
+                            <span class="badge bg-success rounded-pill p-2 status-badge">
+                                <i class="fas fa-check-circle me-1"></i> Paid
+                            </span>
+                            {% else %}
+                            <span class="badge bg-warning text-dark rounded-pill p-2 status-badge">
+                                <i class="fas fa-clock me-1"></i> Pending
+                            </span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if payroll.payment_date %}
+                            {{ payroll.payment_date|date:"M d, Y" }}
+                            {% else %}
+                            -
+                            {% endif %}
+                        </td>
+                        <td class="action-btns">
+                            <a href="{% url 'payroll:payroll_detail' payroll.id %}" class="btn btn-sm btn-outline-primary" data-bs-toggle="tooltip" title="View">
+                                <i class="fas fa-eye"></i>
+                            </a>
+                            <a href="{% url 'payroll:generate_payslip_pdf' payroll.id %}" class="btn btn-sm btn-outline-secondary" data-bs-toggle="tooltip" title="Download Payslip">
+                                 <i class="fas fa-file-pdf"></i>
+                            </a>
+                            {% if request.user.role in 'HR,ADMIN' %}
+                            <a href="{% url 'payroll:payroll_update' payroll.id %}" class="btn btn-sm btn-outline-info" data-bs-toggle="tooltip" title="Edit">
+                                <i class="fas fa-edit"></i>
+                            </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="{% if request.user.role in 'HR,ADMIN' %}8{% else %}7{% endif %}" class="text-center text-muted py-4">
+                            <i class="fas fa-info-circle me-2"></i> No payroll records found
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot>
+                    <tr class="table-active">
+                        {% if request.user.role in 'HR,ADMIN' %}
+                        <td colspan="4">Total</td>
+                        {% else %}
+                        <td colspan="3">Total</td>
+                        {% endif %}
+                        <td class="text-end">${{ page_total|floatformat:2 }}</td>
+                        <td colspan="3"></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+        
+        <!-- Pagination -->
+        {% if is_paginated %}
+        <nav aria-label="Page navigation">
+            <ul class="pagination justify-content-center mt-4">
+                {% if page_obj.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% for key,value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" aria-label="Previous">
+                        <span aria-hidden="true">&laquo;</span>
+                    </a>
+                </li>
+                {% else %}
+                <li class="page-item disabled">
+                    <a class="page-link" href="#" aria-label="Previous">
+                        <span aria-hidden="true">&laquo;</span>
+                    </a>
+                </li>
+                {% endif %}
+                
+                {% for num in page_obj.paginator.page_range %}
+                {% if page_obj.number == num %}
+                <li class="page-item active"><a class="page-link" href="#">{{ num }}</a></li>
+                {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                <li class="page-item"><a class="page-link" href="?page={{ num }}{% for key,value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">{{ num }}</a></li>
+                {% endif %}
+                {% endfor %}
+                
+                {% if page_obj.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.next_page_number }}{% for key,value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" aria-label="Next">
+                        <span aria-hidden="true">&raquo;</span>
+                    </a>
+                </li>
+                {% else %}
+                <li class="page-item disabled">
+                    <a class="page-link" href="#" aria-label="Next">
+                        <span aria-hidden="true">&raquo;</span>
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Loading Modal -->
+<div class="modal fade" id="loadingModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-body text-center p-4">
+                <div class="spinner-border text-primary mb-3" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <h5>Processing your request...</h5>
+                <p class="text-muted">Please wait while we process your action</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script>
+$(document).ready(function() {
+    // Initialize tooltips
+    $('[data-bs-toggle="tooltip"]').tooltip();
+    
+    // Date range picker enhancement
+    $('input[type="date"]').flatpickr({
+        dateFormat: "Y-m-d",
+        allowInput: true
+    });
+    
+    // Select all checkbox functionality
+    $('#selectAll, #selectAllRows').change(function() {
+        $('.row-checkbox').prop('checked', this.checked);
+    });
+    
+    // Bulk mark as paid
+    $('#markPaidBtn').click(function() {
+        const selectedIds = $('.row-checkbox:checked').map(function() {
+            return $(this).val();
+        }).get();
+        
+        if (selectedIds.length === 0) {
+            alert('Please select at least one record');
+            return;
+        }
+        
+        if (confirm(`Mark ${selectedIds.length} selected payroll(s) as paid?`)) {
+            $('#loadingModal').modal('show');
+            $.post("{% url 'payroll:bulk_mark_paid' %}", {
+                ids: selectedIds,
+                csrfmiddlewaretoken: '{{ csrf_token }}'
+            }, function(data) {
+                $('#loadingModal').modal('hide');
+                if (data.success) {
+                    location.reload();
+                } else {
+                    alert('Error: ' + data.message);
+                }
+            }).fail(function() {
+                $('#loadingModal').modal('hide');
+                alert('An error occurred while processing your request');
+            });
+        }
+    });
+    
+    // Bulk delete
+    $('#deleteSelectedBtn').click(function() {
+        const selectedIds = $('.row-checkbox:checked').map(function() {
+            return $(this).val();
+        }).get();
+        
+        if (selectedIds.length === 0) {
+            alert('Please select at least one record');
+            return;
+        }
+        
+        if (confirm(`Delete ${selectedIds.length} selected payroll(s)? This cannot be undone.`)) {
+            $('#loadingModal').modal('show');
+            $.post("{% url 'payroll:bulk_delete' %}", {
+                ids: selectedIds,
+                csrfmiddlewaretoken: '{{ csrf_token }}'
+            }, function(data) {
+                $('#loadingModal').modal('hide');
+                if (data.success) {
+                    location.reload();
+                } else {
+                    alert('Error: ' + data.message);
+                }
+            }).fail(function() {
+                $('#loadingModal').modal('hide');
+                alert('An error occurred while processing your request');
+            });
+        }
+    });
+});
+</script>
+{% endblock %}

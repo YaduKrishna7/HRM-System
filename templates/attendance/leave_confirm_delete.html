@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+
+{% block title %}Delete Leave Request{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-6">
+            <div class="card shadow-lg border-0">
+                <div class="card-header bg-danger text-white">
+                    <h3 class="mb-0">
+                        <i class="bi bi-exclamation-triangle me-2"></i>Delete Leave Request
+                    </h3>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-danger">
+                        <i class="bi bi-exclamation-octagon-fill me-2"></i>
+                        <strong>Warning:</strong> You are about to delete this leave request. This action cannot be undone.
+                    </div>
+
+                    <div class="leave-summary mb-4 p-3 border rounded">
+                        <h5 class="border-bottom pb-2">Leave Details</h5>
+                        <div class="row mt-3">
+                            <div class="col-md-6">
+                                <p><strong>Employee:</strong></p>
+                                <p><strong>Leave Type:</strong></p>
+                                <p><strong>Dates:</strong></p>
+                                <p><strong>Status:</strong></p>
+                            </div>
+                            <div class="col-md-6">
+                                <p>{{ leave.employee.get_full_name }}</p>
+                                <p>{{ leave.get_leave_type_display }}</p>
+                                <p>{{ leave.start_date|date:"M d, Y" }} to {{ leave.end_date|date:"M d, Y" }}</p>
+                                <p>
+                                    <span class="badge bg-{% if leave.status == 'A' %}success{% elif leave.status == 'R' %}danger{% else %}warning{% endif %}">
+                                        {{ leave.get_status_display }}
+                                    </span>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <form method="POST">
+                        {% csrf_token %}
+                        <div class="d-flex justify-content-between mt-4">
+                                <i class="bi bi-arrow-left me-2"></i> Cancel
+                            </a>
+                            <button type="submit" class="btn btn-danger">
+                                <i class="bi bi-trash me-2"></i> Confirm Delete
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .leave-summary {
+        background-color: #f8f9fa;
+    }
+    .card-header {
+        border-radius: 0.35rem 0.35rem 0 0 !important;
+    }
+</style>
+{% endblock %}

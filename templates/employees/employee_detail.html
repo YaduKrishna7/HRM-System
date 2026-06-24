@@ -1,0 +1,198 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}{{ employee.user.get_full_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Employee Header -->
+    <div class="d-sm-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0 text-gray-800">
+            <i class="bi bi-person-badge me-2"></i>
+            {{ employee.user.get_full_name }}
+            <small class="text-muted">{{ employee.position }}</small>
+        </h1>
+        
+        <div class="btn-group">
+            {% if request.user.role in 'HR,ADMIN' %}
+                <a href="{% url 'employees:employee_update' employee.pk %}" class="btn btn-sm btn-warning">
+                    <i class="bi bi-pencil"></i> Edit
+                </a>
+            {% endif %}
+            {% if request.user == employee.user %}
+                <a href="{% url 'employees:self_service' %}" class="btn btn-sm btn-info">
+                    <i class="bi bi-gear"></i> My Profile
+                </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Main Profile Card -->
+        <div class="col-lg-4">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                    <h6 class="m-0 font-weight-bold text-primary">Profile</h6>
+                    <span class="badge bg-{% if employee.is_active %}success{% else %}danger{% endif %}">
+                        {% if employee.is_active %}Active{% else %}Inactive{% endif %}
+                    </span>
+                </div>
+                <div class="card-body text-center">
+                    {% if employee.photo %}
+                        <img src="{{ employee.photo.url }}" class="rounded-circle mb-3" 
+                             width="150" height="150" alt="{{ employee.user.get_full_name }} Profile Photo">
+                    {% else %}
+                        <div class="bg-light rounded-circle mb-3 mx-auto d-flex align-items-center justify-content-center" 
+                             style="width: 150px; height: 150px;">
+                            <i class="bi bi-person text-muted" style="font-size: 4rem;"></i>
+                        </div>
+                    {% endif %}
+                    
+                    <h4>{{ employee.user.get_full_name }}</h4>
+                    <p class="text-muted mb-1">{{ employee.position }}</p>
+                    <p class="text-muted">{{ employee.department.name|default:"No Department" }}</p>
+                    
+                    <div class="d-flex justify-content-center gap-2 mb-3">
+                        <span class="badge bg-primary">{{ employee.employee_id }}</span>
+                        <span class="badge bg-secondary">{{ employee.get_employment_type_display }}</span>
+                    </div>
+                    
+                    <hr>
+                    
+                    <div class="text-start">
+                        <p><strong>Email:</strong> {{ employee.user.email }}</p>
+                        <p><strong>Hire Date:</strong> {{ employee.hire_date|date:"M d, Y" }}</p>
+                        {% if employee.termination_date %}
+                            <p><strong>Termination Date:</strong> {{ employee.termination_date|date:"M d, Y" }}</p>
+                        {% endif %}
+                        <p><strong>Tenure:</strong> {{ employee.formatted_tenure }}</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Emergency Contact Card -->
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-danger">
+                        <i class="bi bi-telephone me-2"></i>Emergency Contact
+                    </h6>
+                </div>
+                <div class="card-body">
+                    {% if employee.emergency_contact %}
+                        <h5>{{ employee.emergency_contact }}</h5>
+                        <p class="mb-1"><i class="bi bi-telephone-fill me-2"></i>{{ employee.emergency_phone|default:"-" }}</p>
+                    {% else %}
+                        <p class="text-muted">No emergency contact provided</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Main Content -->
+        <div class="col-lg-8">
+            <!-- Employment Details Card -->
+            <div class="card shadow mb-4">
+                <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                    <h6 class="m-0 font-weight-bold text-primary">
+                        <i class="bi bi-briefcase me-2"></i>Employment Details
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p><strong>Department:</strong> {{ employee.department.name|default:"-" }}</p>
+                            <p><strong>Position:</strong> {{ employee.position }}</p>
+                            <p><strong>Employment Type:</strong> {{ employee.get_employment_type_display }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <p><strong>Bank:</strong> {{ employee.bank_name|default:"-" }}</p>
+                            <p><strong>Account:</strong> {{ employee.bank_account|default:"-"|truncatechars:12 }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Documents Card -->
+            <div class="card shadow mb-4">
+                <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                    <h6 class="m-0 font-weight-bold text-primary">
+                        <i class="bi bi-folder me-2"></i>Documents
+                    </h6>
+                    {% if request.user.role in 'HR,ADMIN' %}
+                        <a href="{% url 'employees:document_create' employee.pk %}" class="btn btn-sm btn-primary">
+                            <i class="bi bi-plus"></i> Add
+                        </a>
+                    {% endif %}
+                </div>
+                <div class="card-body">
+                    {% if employee.documents.all %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Type</th>
+                                        <th>Uploaded</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for doc in employee.documents.all %}
+                                        <tr>
+                                            <td>{{ doc.get_document_type_display }}</td>
+                                            <td>{{ doc.uploaded_at|date:"M d, Y" }}</td>
+                                            <td>
+                                                {% if request.user == employee.user or request.user.role in 'HR,ADMIN' %}
+                                                    <a href="{{ doc.file.url }}" class="btn btn-sm btn-outline-primary" download>
+                                                        <i class="bi bi-download"></i>
+                                                    </a>
+                                                {% endif %}
+                                                {% if request.user.role in 'HR,ADMIN' %}
+                                                    <a href="{% url 'employees:document_delete' doc.pk %}" 
+                                                       class="btn btn-sm btn-outline-danger">
+                                                        <i class="bi bi-trash"></i>
+                                                    </a>
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <p class="text-muted">No documents uploaded</p>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Leave Balance Card (Dynamic Data) -->
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-success">
+                        <i class="bi bi-calendar-check me-2"></i>Leave Balances
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        {% for leave_type, days in leave_balances.items %}
+                            <div class="col-md-3 mb-3">
+                                <div class="p-3 bg-light rounded">
+                                    <h6 class="mb-1">{{ leave_type }}</h6>
+                                    <h4 class="text-primary">{{ days }} days</h4>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                    
+                    {% if employee.is_active %}
+                        <div class="text-end mt-3">
+                            <a href="#" class="btn btn-sm btn-success">
+                                <i class="bi bi-plus-circle"></i> Request Leave
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

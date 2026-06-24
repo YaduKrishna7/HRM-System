@@ -1,0 +1,286 @@
+{% extends 'base.html' %}
+
+{% block title %}Employee Dashboard{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Main Profile Card -->
+    <div class="col-lg-4">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="bi bi-person-badge me-2"></i>My Profile</h5>
+            </div>
+            <div class="card-body text-center">
+                {% if employee.photo %}
+                <img src="{{ employee.photo.url }}" alt="Profile Photo" 
+                     class="rounded-circle mb-3" width="150" height="150">
+                {% else %}
+                <div class="bg-light rounded-circle mb-3 mx-auto d-flex align-items-center justify-content-center" 
+                     style="width: 150px; height: 150px;">
+                    <i class="bi bi-person-fill text-muted" style="font-size: 4rem;"></i>
+                </div>
+                {% endif %}
+                
+                <h4>{{ employee.user.get_full_name }}</h4>
+                <p class="text-muted mb-1">{{ employee.position }}</p>
+                <p class="text-muted">{{ employee.department.name|default:"No Department" }}</p>
+                
+                <div class="d-flex justify-content-center gap-2 mb-3">
+                    <span class="badge bg-primary">{{ employee.employee_id }}</span>
+                    <span class="badge bg-success">Active</span>
+                </div>
+                
+                <div class="d-grid gap-2">
+                    <a href="{% url 'employees:employee_detail' employee.pk %}" 
+                       class="btn btn-outline-primary">
+                        <i class="bi bi-eye me-1"></i> View Full Profile
+                    </a>
+                    <a href="#" class="btn btn-outline-secondary">
+                        <i class="bi bi-pencil me-1"></i> Edit Profile
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Quick Stats Card -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0"><i class="bi bi-graph-up me-2"></i>My Stats</h5>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-6 mb-3">
+                        <div class="p-3 bg-light rounded">
+                            <h6 class="mb-1">Tenure</h6>
+                            <h4 class="text-primary">{{ employee.formatted_tenure }}</h4>
+                        </div>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <div class="p-3 bg-light rounded">
+                            <h6 class="mb-1">Salary</h6>
+                            <h4 class="text-success">{{ employee.formatted_salary }}</h4>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-3 bg-light rounded">
+                            <h6 class="mb-1">Leave Balance</h6>
+                            <h4 class="text-warning">12 days</h4>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-3 bg-light rounded">
+                            <h6 class="mb-1">Upcoming</h6>
+                            <h4 class="text-danger">2 tasks</h4>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Main Content Area -->
+    <div class="col-lg-8">
+        <!-- Announcements Card -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-warning text-dark">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="bi bi-megaphone me-2"></i>Announcements</h5>
+                    <small class="text-muted">Today, {% now "F j" %}</small>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="list-group">
+                    <a href="#" class="list-group-item list-group-item-action">
+                        <div class="d-flex w-100 justify-content-between">
+                            <h6 class="mb-1">Company Picnic</h6>
+                            <small>3 days ago</small>
+                        </div>
+                        <p class="mb-1">Annual company picnic scheduled for July 15th at Central Park</p>
+                    </a>
+                    <a href="#" class="list-group-item list-group-item-action">
+                        <div class="d-flex w-100 justify-content-between">
+                            <h6 class="mb-1">New HR Policies</h6>
+                            <small>1 week ago</small>
+                        </div>
+                        <p class="mb-1">Updated remote work policies now available</p>
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Team Members Card -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0"><i class="bi bi-people-fill me-2"></i>My Team</h5>
+            </div>
+            <div class="card-body">
+                {% if colleagues %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Position</th>
+                                <th>Contact</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for colleague in colleagues %}
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        {% if colleague.photo %}
+                                        <img src="{{ colleague.photo.url }}" alt="{{ colleague.user.get_full_name }}" 
+                                             class="rounded-circle me-2" width="40" height="40">
+                                        {% else %}
+                                        <div class="bg-secondary rounded-circle me-2 d-flex align-items-center justify-content-center" 
+                                             style="width: 40px; height: 40px;">
+                                            <i class="bi bi-person text-white"></i>
+                                        </div>
+                                        {% endif %}
+                                        <div>
+                                            <div class="fw-bold">{{ colleague.user.get_full_name }}</div>
+                                            <small class="text-muted">{{ colleague.employee_id }}</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>{{ colleague.position }}</td>
+                                <td>
+                                    <a href="mailto:{{ colleague.user.email }}" class="text-decoration-none">
+                                        <i class="bi bi-envelope me-1"></i> Email
+                                    </a>
+                                </td>
+                                <td>
+                                    <span class="badge bg-success">Active</span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="alert alert-info mb-0">
+                    <i class="bi bi-info-circle me-2"></i> No other employees in your department
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Recent Documents Card -->
+        <div class="card shadow-sm">
+            <div class="card-header bg-danger text-white">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="bi bi-file-earmark-text me-2"></i>My Documents</h5>
+                    <button class="btn btn-sm btn-light">
+                        <i class="bi bi-plus me-1"></i> Upload
+                    </button>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="list-group">
+                    <a href="#" class="list-group-item list-group-item-action">
+                        <div class="d-flex w-100 justify-content-between">
+                            <div>
+                                <i class="bi bi-file-earmark-pdf text-danger me-2"></i>
+                                <span class="fw-bold">June 2023 Pay Slip</span>
+                            </div>
+                            <small class="text-muted">{% now "F j" %}</small>
+                        </div>
+                    </a>
+                    <a href="#" class="list-group-item list-group-item-action">
+                        <div class="d-flex w-100 justify-content-between">
+                            <div>
+                                <i class="bi bi-file-earmark-word text-primary me-2"></i>
+                                <span class="fw-bold">Performance Review</span>
+                            </div>
+                            <small class="text-muted">May 15</small>
+                        </div>
+                    </a>
+                    <a href="#" class="list-group-item list-group-item-action">
+                        <div class="d-flex w-100 justify-content-between">
+                            <div>
+                                <i class="bi bi-file-earmark-pdf text-danger me-2"></i>
+                                <span class="fw-bold">Employment Contract</span>
+                            </div>
+                            <small class="text-muted">{{ employee.hire_date|date:"F j, Y" }}</small>
+                        </div>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Upcoming Tasks Section -->
+<div class="card shadow-sm mt-4">
+    <div class="card-header bg-secondary text-white">
+        <h5 class="mb-0"><i class="bi bi-list-check me-2"></i>My Tasks</h5>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Task</th>
+                        <th>Due Date</th>
+                        <th>Priority</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Complete quarterly self-review</td>
+                        <td>{% now "F j" %}</td>
+                        <td><span class="badge bg-danger">High</span></td>
+                        <td><span class="badge bg-warning text-dark">Pending</span></td>
+                        <td>
+                            <button class="btn btn-sm btn-outline-primary">Start</button>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>Submit health insurance forms</td>
+                        <td>{% now "F j" %}</td>
+                        <td><span class="badge bg-warning">Medium</span></td>
+                        <td><span class="badge bg-info">In Progress</span></td>
+                        <td>
+                            <button class="btn btn-sm btn-outline-success">Complete</button>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>Attend diversity training</td>
+                        <td>{% now "F 15" %}</td>
+                        <td><span class="badge bg-success">Low</span></td>
+                        <td><span class="badge bg-secondary">Scheduled</span></td>
+                        <td>
+                            <button class="btn btn-sm btn-outline-info">Details</button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize tooltips
+    const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+    
+    // Sample dashboard interaction
+    document.querySelectorAll('.task-action').forEach(button => {
+        button.addEventListener('click', function() {
+            const taskId = this.dataset.taskId;
+            console.log('Task action triggered for:', taskId);
+            // In a real app, you would have AJAX calls here
+        });
+    });
+});
+</script>
+{% endblock %}

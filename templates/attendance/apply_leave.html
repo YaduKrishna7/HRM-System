@@ -1,0 +1,181 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+
+{% block title %}Apply for Leave{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0">
+                    <i class="bi bi-calendar-plus me-2"></i>Apply for Leave
+                </h4>
+            </div>
+            <div class="card-body">
+                <div class="mb-4">
+                    <h5 class="border-bottom pb-2">Leave Balances</h5>
+                    <div class="row text-center">
+                        <div class="col-md-3 mb-3">
+                            <div class="card">
+                                <div class="card-body">
+                                    <h6 class="card-title">Vacation</h6>
+                                    <div class="display-5 text-success">12 days</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <div class="card">
+                                <div class="card-body">
+                                    <h6 class="card-title">Sick Leave</h6>
+                                    <div class="display-5 text-info">8 days</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <div class="card">
+                                <div class="card-body">
+                                    <h6 class="card-title">Personal</h6>
+                                    <div class="display-5 text-warning">5 days</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <div class="card">
+                                <div class="card-body">
+                                    <h6 class="card-title">Other</h6>
+                                    <div class="display-5 text-secondary">3 days</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <form method="POST">
+                    {% csrf_token %}
+                    
+                    <div class="mb-4">
+                        <h5 class="border-bottom pb-2">Leave Information</h5>
+                        <div class="row">
+                            <div class="col-md-6">
+                                {{ form.leave_type|as_crispy_field }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Estimated Days</label>
+                                <div class="input-group">
+                                    <input type="text" class="form-control" id="days-count" value="0" disabled>
+                                    <span class="input-group-text">days</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="row mt-3">
+                            <div class="col-md-6">
+                                {{ form.start_date|as_crispy_field }}
+                            </div>
+                            <div class="col-md-6">
+                                {{ form.end_date|as_crispy_field }}
+                            </div>
+                        </div>
+                        
+                        <div class="mt-3">
+                            {{ form.reason|as_crispy_field }}
+                        </div>
+                    </div>
+                    
+                    <div class="d-flex justify-content-between mt-4">
+                        <a href="{% url 'dashboard' %}" class="btn btn-secondary">
+                            <i class="bi bi-arrow-left me-1"></i> Back to Dashboard
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-send me-1"></i> Submit Application
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <div class="card mt-4">
+            <div class="card-header bg-light">
+                <h5 class="mb-0">
+                    <i class="bi bi-info-circle me-2"></i>Leave Policy Information
+                </h5>
+            </div>
+            <div class="card-body">
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item">
+                        <i class="bi bi-check-circle text-success me-2"></i>
+                        Vacation leave requests should be submitted at least 2 weeks in advance
+                    </li>
+                    <li class="list-group-item">
+                        <i class="bi bi-check-circle text-success me-2"></i>
+                        Sick leave requires a medical certificate for more than 3 consecutive days
+                    </li>
+                    <li class="list-group-item">
+                        <i class="bi bi-check-circle text-success me-2"></i>
+                        Personal leave can be used for emergencies with manager approval
+                    </li>
+                    <li class="list-group-item">
+                        <i class="bi bi-check-circle text-success me-2"></i>
+                        All leave requests are subject to manager approval
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const startDate = document.getElementById('id_start_date');
+    const endDate = document.getElementById('id_end_date');
+    const daysCount = document.getElementById('days-count');
+    
+    // Initialize date pickers
+    if (startDate && endDate) {
+        // Set min date to today
+        const today = new Date().toISOString().split('T')[0];
+        startDate.min = today;
+        endDate.min = today;
+        
+        // Calculate days when dates change
+        [startDate, endDate].forEach(dateField => {
+            dateField.addEventListener('change', calculateLeaveDays);
+        });
+    }
+    
+    function calculateLeaveDays() {
+        if (startDate.value && endDate.value) {
+            const start = new Date(startDate.value);
+            const end = new Date(endDate.value);
+            
+            // Validate end date not before start date
+            if (end < start) {
+                endDate.value = startDate.value;
+                return;
+            }
+            
+            // Calculate business days
+            let count = 0;
+            const current = new Date(start);
+            while (current <= end) {
+                // Monday to Friday (0 = Sunday, 6 = Saturday)
+                if (current.getDay() !== 0 && current.getDay() !== 6) {
+                    count++;
+                }
+                current.setDate(current.getDate() + 1);
+            }
+            
+            daysCount.value = count;
+        } else {
+            daysCount.value = 0;
+        }
+    }
+    
+    // Initialize calculation on page load
+    calculateLeaveDays();
+});
+</script>
+{% endblock %}

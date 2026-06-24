@@ -1,0 +1,169 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <!-- Main Content -->
+        <div class="col-lg-8">
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h3 class="mb-0">
+                        <i class="bi bi-speedometer2 me-2"></i>Dashboard
+                    </h3>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-success">
+                        <h4 class="alert-heading">
+                            Welcome, {{ user.get_full_name|default:user.username }}!
+                        </h4>
+                        <p>
+                            <strong>Role:</strong>
+                            <span class="badge bg-info">
+                                {{ user.get_role_display|default:"N/A" }}
+                            </span>
+                        </p>
+                        <hr>
+                        {% if employee_profile %}
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <p><strong>Employee ID:</strong> {{ employee_profile.employee_id }}</p>
+                                    <p><strong>Department:</strong> {{ employee_profile.department.name }}</p>
+                                </div>
+                                <div class="col-md-6">
+                                    <p><strong>Position:</strong> {{ employee_profile.position }}</p>
+                                    <p><strong>Hire Date:</strong> {{ employee_profile.hire_date|date:"M d, Y" }}</p>
+                                </div>
+                            </div>
+                        {% else %}
+                            <div class="alert alert-warning mb-0">
+                                No employee profile linked to your account.
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Quick Stats -->
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <div class="card text-white bg-success h-100">
+                                <div class="card-body">
+                                    <h5 class="card-title">Sick Leave Balance</h5>
+                                    <p class="display-6">{{ user.sick_leave_balance }}</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <div class="card text-white bg-info h-100">
+                                <div class="card-body">
+                                    <h5 class="card-title">Vacation Leave Balance</h5>
+                                    <p class="display-6">{{ user.vacation_leave_balance }}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="col-lg-4">
+            <!-- Quick Actions -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-secondary text-white">
+                    <i class="bi bi-lightning-charge me-2"></i>Quick Actions
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a href="{% url 'attendance:mark' %}" class="btn btn-primary">
+                            <i class="bi bi-clock me-1"></i> Mark Attendance
+                        </a>
+                        <a href="{% url 'attendance:leave_create' %}" class="btn btn-warning text-white">
+                            <i class="bi bi-calendar-plus me-1"></i> Apply Leave
+                        </a>
+                        <a href="{% url 'payroll:payroll_list' %}" class="btn btn-success">
+                            <i class="bi bi-cash-stack me-1"></i> View Payroll
+                        </a>
+                        {% if employee_profile %}
+                            <a href="{% url 'employees:employee_detail' employee_profile.id %}" class="btn btn-info">
+                                <i class="bi bi-person-lines-fill me-1"></i> My Profile
+                            </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Leaves -->
+            <div class="card shadow-sm">
+                <div class="card-header bg-secondary text-white">
+                    <i class="bi bi-calendar-event me-2"></i>Recent Leaves
+                </div>
+                <div class="card-body">
+                    {% if recent_leaves %}
+                        <div class="list-group">
+                            {% for leave in recent_leaves %}
+                                <div class="list-group-item">
+                                    <div class="d-flex w-100 justify-content-between">
+                                        <h6 class="mb-1">{{ leave.leave_type }}</h6>
+                                        <span class="badge rounded-pill bg-{% if leave.status == 'A' %}success{% elif leave.status == 'R' %}danger{% else %}warning{% endif %}">
+                                            {{ leave.get_status_display }}
+                                        </span>
+                                    </div>
+                                    <small class="text-muted">
+                                        {{ leave.start_date|date:"M d" }} - {{ leave.end_date|date:"M d, Y" }}
+                                    </small>
+                                    {% if leave.reason %}
+                                        <p class="mb-1 mt-2">{{ leave.reason|truncatechars:50 }}</p>
+                                    {% endif %}
+                                </div>
+                            {% endfor %}
+                        </div>
+                        <a href="{% url 'attendance:leave_list' %}" class="btn btn-sm btn-outline-primary mt-3 w-100">
+                            View All Leaves
+                        </a>
+                    {% else %}
+                        <div class="alert alert-info mb-0">
+                            No recent leave applications.
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Today's Attendance -->
+    <div class="card mt-4">
+        <div class="card-header bg-info text-white">
+            <h5 class="mb-0">
+                <i class="bi bi-calendar-day me-2"></i>Today's Attendance
+            </h5>
+        </div>
+        <div class="card-body">
+            <ul class="list-group">
+                {% for att in today_attendances %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong>{{ att.employee.get_full_name }}</strong>
+                            {% if att.status == 'P' %}
+                                <span class="badge bg-success ms-2">{{ att.get_status_display }}</span>
+                            {% elif att.status == 'A' %}
+                                <span class="badge bg-danger ms-2">{{ att.get_status_display }}</span>
+                            {% else %}
+                                <span class="badge bg-secondary ms-2">{{ att.get_status_display }}</span>
+                            {% endif %}
+                        </div>
+                        <span>
+                            {{ att.check_in|time:"H:i"|default:"-" }} to {{ att.check_out|time:"H:i"|default:"-" }}
+                        </span>
+                    </li>
+                {% empty %}
+                    <li class="list-group-item text-center text-muted">
+                        No attendance records today.
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}

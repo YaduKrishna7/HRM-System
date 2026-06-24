@@ -1,0 +1,569 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Payroll Details - {{ payroll.employee.user.get_full_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4">
+    <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+        <div class="d-flex align-items-center">
+            <div class="me-3">
+                <i class="fas fa-file-invoice-dollar fa-2x text-primary"></i>
+            </div>
+            <div>
+                <h1 class="h2 mb-1">Payroll Details</h1>
+                <div class="d-flex align-items-center">
+                    <span class="badge {% if payroll.is_paid %}bg-success{% else %}bg-warning text-dark{% endif %} me-2">
+                        {% if payroll.is_paid %}PAID{% else %}PENDING{% endif %}
+                    </span>
+                    <span class="text-muted">
+                        <i class="fas fa-calendar-alt me-1"></i>
+                        {{ payroll.pay_period_start|date:"M d, Y" }} - {{ payroll.pay_period_end|date:"M d, Y" }}
+                    </span>
+                </div>
+            </div>
+        </div>
+        <div class="btn-toolbar mb-2 mb-md-0">
+            <div class="btn-group me-2">
+                <a href="{% url 'payroll:generate_payslip_pdf' payroll.id %}" class="btn btn-sm btn-primary" data-bs-toggle="tooltip" title="Download PDF Payslip">
+                    <i class="fas fa-file-pdf me-1"></i> Payslip
+                </a>
+                {% if can_edit %}
+                <a href="{% url 'payroll:payroll_update' payroll.id %}" class="btn btn-sm btn-outline-secondary" data-bs-toggle="tooltip" title="Edit Payroll">
+                    <i class="fas fa-edit me-1"></i> Edit
+                </a>
+                {% endif %}
+                <a href="{% url 'payroll:payroll_list' %}" class="btn btn-sm btn-outline-dark" data-bs-toggle="tooltip" title="Back to Payroll List">
+                    <i class="fas fa-arrow-left me-1"></i> Back
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Left Column -->
+        <div class="col-lg-8">
+            <!-- Employee Card -->
+            <div class="card mb-4">
+                <div class="card-header bg-light">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">
+                            <i class="fas fa-user-tie me-2"></i>Employee Information
+                        </h5>
+                        <span class="badge bg-primary">
+                            {{ payroll.employee.department.name|default:"No Department" }}
+                        </span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="d-flex align-items-center mb-4">
+                                <div class="flex-shrink-0">
+                                    <img src="{% static 'img/default-avatar.png' %}" class="rounded-circle" width="60" height="60" alt="Employee Avatar">
+                                </div>
+                                <div class="flex-grow-1 ms-3">
+                                    <h5 class="mb-0">{{ payroll.employee.user.get_full_name }}</h5>
+                                    <p class="text-muted mb-0">ID: {{ payroll.employee.employee_id }}</p>
+                                    <p class="text-muted mb-0">{{ payroll.employee.position|default:"No Position" }}</p>
+                                </div>
+                            </div>
+                            
+                            <div class="table-responsive">
+                                <table class="table table-sm table-borderless">
+                                    <tr>
+                                        <th width="40%">Hire Date:</th>
+                                        <td>{{ payroll.employee.hire_date|date:"M d, Y"|default:"-" }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th>Base Salary:</th>
+                                        <td>${{ payroll.employee.salary|default:"0.00"|floatformat:2 }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th>Employment Type:</th>
+                                        <td>{{ payroll.employee.get_employment_type_display|default:"-" }}</td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <div class="table-responsive">
+                                <table class="table table-sm table-borderless">
+                                    <tr>
+                                        <th width="40%">Payment Status:</th>
+                                        <td>
+                                            {% if payroll.is_paid %}
+                                            <span class="badge bg-success">Paid on {{ payroll.payment_date|date:"M d, Y" }}</span>
+                                            {% else %}
+                                            <span class="badge bg-warning text-dark">Pending Payment</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <th>Created On:</th>
+                                        <td>{{ payroll.created_at|date:"M d, Y H:i" }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th>Created By:</th>
+                                        <td>{{ payroll.created_by.get_full_name|default:"System" }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th>Last Updated:</th>
+                                        <td>{{ payroll.updated_at|date:"M d, Y H:i"|default:"-" }}</td>
+                                    </tr>
+                                </table>
+                            </div>
+                            
+                            {% if payroll.employee.contact_info %}
+                            <div class="mt-3">
+                                <h6 class="text-muted mb-2">Contact Information</h6>
+                                <p class="mb-1">
+                                    <i class="fas fa-phone me-2"></i>{{ payroll.employee.contact_info.phone|default:"-" }}
+                                </p>
+                                <p class="mb-1">
+                                    <i class="fas fa-envelope me-2"></i>{{ payroll.employee.user.email|default:"-" }}
+                                </p>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Salary Breakdown Card -->
+            <div class="card mb-4">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">
+                        <i class="fas fa-calculator me-2"></i>Salary Breakdown
+                    </h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Component</th>
+                                    <th class="text-end">Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><strong>Basic Salary</strong></td>
+                                    <td class="text-end">${{ payroll.basic_salary|floatformat:2 }}</td>
+                                </tr>
+                                
+                                {% if payroll.overtime_hours > 0 %}
+                                <tr>
+                                    <td>
+                                        <div>Overtime Pay</div>
+                                        <small class="text-muted">{{ payroll.overtime_hours }} hrs @ {{ payroll.overtime_rate }}x rate</small>
+                                    </td>
+                                    <td class="text-end">+ ${{ payroll.overtime_pay|floatformat:2 }}</td>
+                                </tr>
+                                {% endif %}
+                                
+                                {% if payroll.allowances > 0 %}
+                                <tr>
+                                    <td>
+                                        <div>Allowances</div>
+                                        <small class="text-muted">Bonuses & benefits</small>
+                                    </td>
+                                    <td class="text-end">+ ${{ payroll.allowances|floatformat:2 }}</td>
+                                </tr>
+                                {% endif %}
+                                
+                                <tr class="table-primary">
+                                    <td><strong>Gross Salary</strong></td>
+                                    <td class="text-end"><strong>${{ payroll.gross_salary|floatformat:2 }}</strong></td>
+                                </tr>
+                                
+                                {% if payroll.tax > 0 %}
+                                <tr>
+                                    <td>
+                                        <div>Income Tax</div>
+                                        <small class="text-muted">Tax deductions</small>
+                                    </td>
+                                    <td class="text-end">- ${{ payroll.tax|floatformat:2 }}</td>
+                                </tr>
+                                {% endif %}
+                                
+                                {% if payroll.deductions > 0 %}
+                                <tr>
+                                    <td>
+                                        <div>Other Deductions</div>
+                                        <small class="text-muted">Insurance, loans, etc.</small>
+                                    </td>
+                                    <td class="text-end">- ${{ payroll.deductions|floatformat:2 }}</td>
+                                </tr>
+                                {% endif %}
+                                
+                                <tr class="table-success">
+                                    <td>
+                                        <strong>NET SALARY</strong>
+                                        <div class="text-muted small">Amount to be paid</div>
+                                    </td>
+                                    <td class="text-end">
+                                        <strong>${{ payroll.net_salary|floatformat:2 }}</strong>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column -->
+        <div class="col-lg-4">
+            <!-- Actions Card -->
+            <div class="card mb-4">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">
+                        <i class="fas fa-cog me-2"></i>Actions
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-3">
+                        <a href="{% url 'payroll:generate_payslip_pdf' payroll.id %}" class="btn btn-primary">
+                            <i class="fas fa-file-pdf me-2"></i> Download Payslip
+                        </a>
+                        
+                        {% if not payroll.is_paid and request.user.role in 'HR,ADMIN' %}
+                        <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#markPaidModal">
+                            <i class="fas fa-check-circle me-2"></i> Mark as Paid
+                        </button>
+                        {% endif %}
+                        
+                        {% if can_edit %}
+                        <a href="{% url 'payroll:payroll_update' payroll.id %}" class="btn btn-outline-primary">
+                            <i class="fas fa-edit me-2"></i> Edit Payroll
+                        </a>
+                        {% endif %}
+                        
+                        {% if can_delete %}
+                        <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteModal">
+                            <i class="fas fa-trash-alt me-2"></i> Delete Payroll
+                        </button>
+                        {% endif %}
+                        
+                        <a href="{% url 'payroll:payroll_list' %}" class="btn btn-outline-secondary">
+                            <i class="fas fa-arrow-left me-2"></i> Back to List
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Notes Card -->
+            <div class="card mb-4">
+                <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-sticky-note me-2"></i>Notes
+                    </h5>
+                    {% if can_edit %}
+                    <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#notesModal">
+                        <i class="fas fa-edit"></i> Edit
+                    </button>
+                    {% endif %}
+                </div>
+                <div class="card-body">
+                    {% if payroll.notes %}
+                    <div class="notes-content bg-light p-3 rounded">{{ payroll.notes|linebreaks }}</div>
+                    {% else %}
+                    <div class="text-center text-muted py-4">
+                        <i class="fas fa-info-circle fa-2x mb-3"></i>
+                        <p>No notes available for this payroll record.</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Audit Log Card -->
+            <div class="card">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">
+                        <i class="fas fa-history me-2"></i>History
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="timeline">
+                        {% if payroll.created_at %}
+                        <div class="timeline-item">
+                            <div class="timeline-icon bg-primary text-white">
+                                <i class="fas fa-plus"></i>
+                            </div>
+                            <div class="timeline-content">
+                                <div class="fw-bold">Created</div>
+                                <div class="text-muted small">{{ payroll.created_at|date:"M d, Y H:i" }}</div>
+                                <div class="text-muted small">By {{ payroll.created_by.get_full_name|default:"System" }}</div>
+                            </div>
+                        </div>
+                        {% endif %}
+                        
+                        {% if payroll.updated_at %}
+                        <div class="timeline-item">
+                            <div class="timeline-icon bg-info text-white">
+                                <i class="fas fa-edit"></i>
+                            </div>
+                            <div class="timeline-content">
+                                <div class="fw-bold">Updated</div>
+                                <div class="text-muted small">{{ payroll.updated_at|date:"M d, Y H:i" }}</div>
+                                <div class="text-muted small">By {{ payroll.updated_by.get_full_name|default:"System" }}</div>
+                            </div>
+                        </div>
+                        {% endif %}
+                        
+                        {% if payroll.payment_date %}
+                        <div class="timeline-item">
+                            <div class="timeline-icon bg-success text-white">
+                                <i class="fas fa-check"></i>
+                            </div>
+                            <div class="timeline-content">
+                                <div class="fw-bold">Payment Approved</div>
+                                <div class="text-muted small">{{ payroll.payment_date|date:"M d, Y" }}</div>
+
+                                <div class="text-muted small">By {{ payroll.approved_by.get_full_name|default:"System" }}</div>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Modal -->
+{% if can_delete %}
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title" id="deleteModalLabel">Confirm Deletion</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to delete this payroll record for <strong>{{ payroll.employee.user.get_full_name }}</strong>?</p>
+                <div class="alert alert-danger">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    This action cannot be undone. All associated data will be permanently removed.
+                </div>
+                <div class="alert alert-warning">
+                    <i class="fas fa-info-circle me-2"></i>
+                    <strong>Net Salary:</strong> ${{ payroll.net_salary|floatformat:2 }}<br>
+                    <strong>Pay Period:</strong> {{ payroll.pay_period_start|date:"M d, Y" }} - {{ payroll.pay_period_end|date:"M d, Y" }}
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times me-1"></i> Cancel
+                </button>
+                <form method="post" action="{% url 'payroll:payroll_delete' payroll.id %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger">
+                        <i class="fas fa-trash-alt me-1"></i> Delete Permanently
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Mark as Paid Modal -->
+{% if not payroll.is_paid and request.user.role in 'HR,ADMIN' %}
+<div class="modal fade" id="markPaidModal" tabindex="-1" aria-labelledby="markPaidModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title" id="markPaidModalLabel">Confirm Payment</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-success">
+                    <i class="fas fa-info-circle me-2"></i>
+                    You are about to mark this payroll as paid. Please confirm the details below.
+                </div>
+                
+                <div class="mb-4">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Employee:</span>
+                        <strong>{{ payroll.employee.user.get_full_name }}</strong>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Pay Period:</span>
+                        <strong>{{ payroll.pay_period_start|date:"M d, Y" }} - {{ payroll.pay_period_end|date:"M d, Y" }}</strong>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Net Salary:</span>
+                        <strong>${{ payroll.net_salary|floatformat:2 }}</strong>
+                    </div>
+                </div>
+                
+                <form method="post" action="{% url 'payroll:mark_as_paid' payroll.id %}">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label for="paymentDate" class="form-label fw-bold">Payment Date *</label>
+                        <input type="date" class="form-control" id="paymentDate" name="payment_date" 
+                               value="{% now 'Y-m-d' %}" max="{% now 'Y-m-d' %}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="paymentNotes" class="form-label">Payment Notes (Optional)</label>
+                        <textarea class="form-control" id="paymentNotes" name="notes" rows="3" placeholder="Add any payment reference or notes..."></textarea>
+                    </div>
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-success">
+                            <i class="fas fa-check-circle me-1"></i> Confirm Payment
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Edit Notes Modal -->
+{% if can_edit %}
+<div class="modal fade" id="notesModal" tabindex="-1" aria-labelledby="notesModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title" id="notesModalLabel">Edit Payroll Notes</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="post" action="{% url 'payroll:update_notes' payroll.id %}">
+                <div class="modal-body">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label for="notesTextarea" class="form-label">Payroll Notes</label>
+                        <textarea class="form-control" id="notesTextarea" name="notes" rows="8" 
+                                  placeholder="Enter notes about this payroll record...">{{ payroll.notes|default:"" }}</textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times me-1"></i> Cancel
+                    </button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save me-1"></i> Save Notes
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .avatar {
+        width: 50px;
+        height: 50px;
+        display: flex;
+    }
+    .notes-content {
+        white-space: pre-wrap;
+    }
+    .table-hover tbody tr:hover {
+        background-color: rgba(0, 0, 0, 0.02);
+    }
+    .table-primary td {
+        font-weight: 600;
+        background-color: rgba(13, 110, 253, 0.1);
+    }
+    .table-success td {
+        font-weight: 600;
+        background-color: rgba(25, 135, 84, 0.1);
+    }
+    
+    /* Timeline styling */
+    .timeline {
+        position: relative;
+        padding-left: 1.5rem;
+    }
+    .timeline-item {
+        position: relative;
+        padding-bottom: 1.5rem;
+    }
+    .timeline-item:last-child {
+        padding-bottom: 0;
+    }
+    .timeline-icon {
+        position: absolute;
+        left: -1.5rem;
+        width: 2.5rem;
+        height: 2.5rem;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 1;
+    }
+    .timeline-content {
+        padding-left: 2rem;
+    }
+    .timeline-item:not(:last-child)::after {
+        content: '';
+        position: absolute;
+        left: -0.75rem;
+        top: 2.5rem;
+        bottom: 0;
+        width: 1px;
+        background-color: #dee2e6;
+    }
+    
+    /* Custom card header styling */
+    .card-header.bg-light {
+        background-color: #f8f9fa !important;
+        border-bottom: 1px solid rgba(0, 0, 0, 0.125);
+    }
+    
+    /* Responsive adjustments */
+    @media (max-width: 768px) {
+        .timeline {
+            padding-left: 1rem;
+        }
+        .timeline-icon {
+            left: -1rem;
+            width: 2rem;
+            height: 2rem;
+            font-size: 0.8rem;
+        }
+        .timeline-content {
+            padding-left: 1.5rem;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script>
+$(document).ready(function() {
+    // Initialize tooltips
+    $('[data-bs-toggle="tooltip"]').tooltip();
+    
+    // Initialize date picker for payment date
+    $('#paymentDate').flatpickr({
+        dateFormat: "%Y-%m-%d",
+        maxDate: "today",
+        allowInput: true
+    });
+    
+    // Show confirmation when leaving page with unsaved changes
+    let formChanged = false;
+    $('form').on('change keyup', 'input, textarea, select', function() {
+        formChanged = true;
+    });
+    
+    $('a:not([href^="#"])').on('click', function() {
+        if (formChanged) {
+            return confirm('You have unsaved changes. Are you sure you want to leave?');
+        }
+    });
+});
+</script>
+{% endblock %}

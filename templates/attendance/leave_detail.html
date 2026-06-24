@@ -1,0 +1,151 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Leave Request Details{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow">
+
+                <!-- Card Header with Status Badge -->
+                <div class="card-header d-flex justify-content-between align-items-center
+                    {% if leave.status == 'A' %}bg-success text-white
+                    {% elif leave.status == 'R' %}bg-danger text-white
+                    {% else %}bg-warning text-dark{% endif %}">
+                    <h3 class="mb-0">
+                        <i class="bi bi-calendar-event me-2"></i>
+                        Leave Request Details
+                    </h3>
+                    <span class="badge bg-light text-uppercase">
+                        {{ leave.get_status_display }}
+                    </span>
+                </div>
+
+                <div class="card-body">
+                    <!-- Employee Info -->
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <h5 class="border-bottom pb-2">Employee Information</h5>
+                            <div class="d-flex align-items-center mt-3">
+                                {% if leave.employee.photo %}
+                                    <img src="{{ leave.employee.photo.url }}"
+                                         class="rounded-circle me-3" width="60"
+                                         alt="{{ leave.employee.get_full_name }}">
+                                {% else %}
+                                    <div class="bg-secondary rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 60px; height: 60px;">
+                                        <i class="bi bi-person text-white" style="font-size: 1.5rem;"></i>
+                                    </div>
+                                {% endif %}
+                                <div>
+                                    <h5 class="mb-1">{{ leave.employee.get_full_name }}</h5>
+                                    <p class="mb-1 text-muted">{{ leave.employee.position }}</p>
+                                    <p class="mb-0 text-muted small">{{ leave.employee.department.name|default:"No Department" }}</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <h5 class="border-bottom pb-2">Leave Details</h5>
+                            <div class="row mt-3">
+                                <div class="col-6">
+                                    <p class="mb-2"><strong>Type:</strong></p>
+                                    <p class="mb-2"><strong>Dates:</strong></p>
+                                    <p class="mb-2"><strong>Duration:</strong></p>
+                                </div>
+                                <div class="col-6">
+                                    <p class="mb-2">{{ leave.get_leave_type_display }}</p>
+                                    <p class="mb-2">{{ leave.start_date|date:"M d, Y" }} - {{ leave.end_date|date:"M d, Y" }}</p>
+                                    <p class="mb-2">{{ leave.duration }} day{{ leave.duration|pluralize }}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Reason & Notes -->
+                    <div class="mb-4">
+                        <h5 class="border-bottom pb-2">Reason</h5>
+                        <div class="bg-light p-3 rounded mb-3">{{ leave.reason|linebreaksbr }}</div>
+                        {% if leave.notes %}
+                        <h5 class="border-bottom pb-2">Manager Notes</h5>
+                        <div class="bg-light p-3 rounded">{{ leave.notes|linebreaksbr }}</div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Approval Info -->
+                    <div class="mb-4">
+                        <h5 class="border-bottom pb-2">Approval Info</h5>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <p><strong>Submitted:</strong> {{ leave.created_at|date:"M d, Y h:i A" }}</p>
+                                {% if leave.approved_by %}
+                                <p><strong>Approved By:</strong> {{ leave.approved_by.get_full_name }}</p>
+                                <p><strong>Approval Date:</strong> {{ leave.approval_date|date:"M d, Y h:i A" }}</p>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-6">
+                                <p><strong>Leave Balances:</strong></p>
+                                <ul class="list-group list-group-flush">
+                                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                                        Vacation
+                                        <span class="badge bg-primary">{{ leave.employee.vacation_balance }} days</span>
+                                    </li>
+                                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                                        Sick Leave
+                                        <span class="badge bg-primary">{{ leave.employee.sick_leave_balance }} days</span>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Actions -->
+                    <div class="d-flex justify-content-between align-items-center mt-4">
+                        <a href="{% url 'attendance:leave_list' %}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left me-1"></i> Back to List
+                        </a>
+
+                        <div class="d-flex gap-2">
+                            {% if leave.status == 'P' %}
+                                {% if request.user.role == 'HR' or request.user.role == 'MANAGER' or request.user.role == 'ADMIN' %}
+                                    <a href="{% url 'attendance:leave_approve' leave.pk %}" class="btn btn-success">
+                                        <i class="bi bi-check-circle me-1"></i> Approve
+                                    </a>
+                                    <a href="{% url 'attendance:leave_reject' leave.pk %}" class="btn btn-danger">
+                                        <i class="bi bi-x-circle me-1"></i> Reject
+                                    </a>
+                                {% endif %}
+                            {% endif %}
+
+                            {% if request.user == leave.employee.user or request.user.role == 'HR' or request.user.role == 'ADMIN' %}
+                                <a href="{% url 'attendance:leave_update' leave.pk %}" class="btn btn-outline-primary">
+                                    <i class="bi bi-pencil me-1"></i> Edit
+                                </a>
+                                <a href="{% url 'attendance:leave_delete' leave.pk %}" class="btn btn-outline-danger">
+                                    <i class="bi bi-trash me-1"></i> Delete
+                                </a>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .card-header {
+        border-radius: 0.35rem 0.35rem 0 0 !important;
+    }
+    .list-group-item {
+        border-left: none;
+        border-right: none;
+        padding-left: 0;
+        padding-right: 0;
+    }
+</style>
+{% endblock %}

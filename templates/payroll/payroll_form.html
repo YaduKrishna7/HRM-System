@@ -1,0 +1,523 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}
+    {% if form.instance.pk %}Update Payroll - {{ form.instance.employee.user.get_full_name }}{% else %}Create New Payroll{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div class="card border-0 shadow-lg">
+                <div class="card-header bg-primary text-white py-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h3 class="mb-0">
+                            <i class="fas fa-money-bill-wave me-2"></i>
+                            {% if form.instance.pk %}
+                                Update Payroll for {{ form.instance.employee.user.get_full_name }}
+                            {% else %}
+                                Create New Payroll
+                            {% endif %}
+                        </h3>
+                        <a href="{% if form.instance.pk %}{% url 'payroll:payroll_detail' form.instance.pk %}{% else %}{% url 'payroll:payroll_list' %}{% endif %}" 
+                           class="btn btn-light btn-sm">
+                            <i class="fas fa-arrow-left me-1"></i> Back
+                        </a>
+                    </div>
+                </div>
+                
+                <div class="card-body">
+                    <form method="post" class="needs-validation" novalidate>
+                        {% csrf_token %}
+                        
+                        <!-- Employee & Pay Period Section -->
+                        <div class="row mb-4">
+                            <div class="col-md-6">
+                                <div class="card h-100 border-primary">
+                                    <div class="card-header bg-light">
+                                        <h5 class="mb-0 text-primary">
+                                            <i class="fas fa-user-tie me-2"></i>Employee Details
+                                        </h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="mb-3">
+                                            <label for="id_employee" class="form-label fw-bold">Employee *</label>
+                                            {{ form.employee }}
+                                            <div class="invalid-feedback">
+                                                Please select an employee.
+                                            </div>
+                                            {% if form.employee.errors %}
+                                                <div class="text-danger small mt-1">{{ form.employee.errors }}</div>
+                                            {% endif %}
+                                        </div>
+                                        
+                                        {% if form.instance.pk %}
+                                        <div class="alert alert-info p-2 small mb-0">
+                                            <div class="d-flex">
+                                                <div class="flex-shrink-0">
+                                                    <i class="fas fa-info-circle text-primary"></i>
+                                                </div>
+                                                <div class="flex-grow-1 ms-2">
+                                                    <strong>Current Salary:</strong> ${{ form.instance.employee.salary|default:"0.00" }}
+                                                    <br>
+                                                    <strong>Department:</strong> {{ form.instance.employee.department.name|default:"-" }}
+                                                </div>
+                                            </div>
+                                        </div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-6">
+                                <div class="card h-100 border-primary">
+                                    <div class="card-header bg-light">
+                                        <h5 class="mb-0 text-primary">
+                                            <i class="fas fa-calendar-alt me-2"></i>Pay Period
+                                        </h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row">
+                                            <div class="col-md-6 mb-3">
+                                                <label for="id_pay_period_start" class="form-label fw-bold">Start Date *</label>
+                                                {{ form.pay_period_start }}
+                                                <div class="invalid-feedback">
+                                                    Please provide a valid start date.
+                                                </div>
+                                                {% if form.pay_period_start.errors %}
+                                                    <div class="text-danger small mt-1">{{ form.pay_period_start.errors }}</div>
+                                                {% endif %}
+                                            </div>
+                                            <div class="col-md-6 mb-3">
+                                                <label for="id_pay_period_end" class="form-label fw-bold">End Date *</label>
+                                                {{ form.pay_period_end }}
+                                                <div class="invalid-feedback">
+                                                    Please provide a valid end date.
+                                                </div>
+                                                {% if form.pay_period_end.errors %}
+                                                    <div class="text-danger small mt-1">{{ form.pay_period_end.errors }}</div>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Earnings Section -->
+                        <div class="card mb-4 border-success">
+                            <div class="card-header bg-success text-white">
+                                <h5 class="mb-0">
+                                    <i class="fas fa-coins me-2"></i>Earnings
+                                </h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label for="id_basic_salary" class="form-label fw-bold">Basic Salary *</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text">$</span>
+                                            {{ form.basic_salary }}
+                                        </div>
+                                        <div class="invalid-feedback">
+                                            Please provide a valid salary amount.
+                                        </div>
+                                        {% if form.basic_salary.errors %}
+                                            <div class="text-danger small mt-1">{{ form.basic_salary.errors }}</div>
+                                        {% endif %}
+                                    </div>
+                                    
+                                    <div class="col-md-6 mb-3">
+                                        <label for="id_allowances" class="form-label fw-bold">Allowances</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text">$</span>
+                                            {{ form.allowances }}
+                                        </div>
+                                        {% if form.allowances.errors %}
+                                            <div class="text-danger small mt-1">{{ form.allowances.errors }}</div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label for="id_overtime_hours" class="form-label fw-bold">Overtime Hours</label>
+                                        <div class="input-group">
+                                            {{ form.overtime_hours }}
+                                            <span class="input-group-text">hours</span>
+                                        </div>
+                                        {% if form.overtime_hours.errors %}
+                                            <div class="text-danger small mt-1">{{ form.overtime_hours.errors }}</div>
+                                        {% endif %}
+                                    </div>
+                                    
+                                    <div class="col-md-6 mb-3">
+                                        <label for="id_overtime_rate" class="form-label fw-bold">Overtime Rate</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text">x</span>
+                                            {{ form.overtime_rate }}
+                                            <span class="input-group-text">basic rate</span>
+                                        </div>
+                                        <small class="text-muted">Standard rate is 1.5x</small>
+                                        {% if form.overtime_rate.errors %}
+                                            <div class="text-danger small mt-1">{{ form.overtime_rate.errors }}</div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                
+                                <div class="alert alert-light mt-2 p-2 small">
+                                    <div class="d-flex">
+                                        <div class="flex-shrink-0">
+                                            <i class="fas fa-calculator text-success"></i>
+                                        </div>
+                                        <div class="flex-grow-1 ms-2">
+                                            <strong>Overtime Calculation:</strong> 
+                                            <span id="overtimeCalculation">0</span> hours × 
+                                            <span id="overtimeRateDisplay">1.5</span> × 
+                                            (<span id="basicSalaryDisplay">0</span> ÷ 160) = 
+                                            <strong>$<span id="overtimeResult">0.00</span></strong>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Deductions Section -->
+                        <div class="card mb-4 border-danger">
+                            <div class="card-header bg-danger text-white">
+                                <h5 class="mb-0">
+                                    <i class="fas fa-minus-circle me-2"></i>Deductions
+                                </h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label for="id_tax" class="form-label fw-bold">Income Tax</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text">$</span>
+                                            {{ form.tax }}
+                                        </div>
+                                        {% if form.tax.errors %}
+                                            <div class="text-danger small mt-1">{{ form.tax.errors }}</div>
+                                        {% endif %}
+                                    </div>
+                                    
+                                    <div class="col-md-6 mb-3">
+                                        <label for="id_deductions" class="form-label fw-bold">Other Deductions</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text">$</span>
+                                            {{ form.deductions }}
+                                        </div>
+                                        {% if form.deductions.errors %}
+                                            <div class="text-danger small mt-1">{{ form.deductions.errors }}</div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Summary & Payment Status -->
+                        <div class="card mb-4 border-info">
+                            <div class="card-header bg-info text-white">
+                                <h5 class="mb-0">
+                                    <i class="fas fa-file-invoice-dollar me-2"></i>Summary & Payment
+                                </h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="card bg-light mb-3">
+                                            <div class="card-body">
+                                                <h6 class="card-title text-center mb-3">Salary Summary</h6>
+                                                <table class="table table-sm mb-0">
+                                                    <tr>
+                                                        <td>Basic Salary:</td>
+                                                        <td class="text-end">$<span id="summaryBasic">0.00</span></td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td>Overtime Pay:</td>
+                                                        <td class="text-end">$<span id="summaryOvertime">0.00</span></td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td>Allowances:</td>
+                                                        <td class="text-end">$<span id="summaryAllowances">0.00</span></td>
+                                                    </tr>
+                                                    <tr class="table-primary">
+                                                        <td><strong>Gross Salary:</strong></td>
+                                                        <td class="text-end"><strong>$<span id="summaryGross">0.00</span></strong></td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td>Tax:</td>
+                                                        <td class="text-end">-$<span id="summaryTax">0.00</span></td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td>Deductions:</td>
+                                                        <td class="text-end">-$<span id="summaryDeductions">0.00</span></td>
+                                                    </tr>
+                                                    <tr class="table-success">
+                                                        <td><strong>Net Salary:</strong></td>
+                                                        <td class="text-end"><strong>$<span id="summaryNet">0.00</span></strong></td>
+                                                    </tr>
+                                                </table>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <div class="form-check form-switch">
+                                                {{ form.is_paid }}
+                                                <label class="form-check-label fw-bold" for="id_is_paid">
+                                                    Mark as Paid
+                                                </label>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="mb-3" id="paymentDateField" style="display: none;">
+                                            <label for="id_payment_date" class="form-label fw-bold">Payment Date</label>
+                                            {{ form.payment_date }}
+                                            {% if form.payment_date.errors %}
+                                                <div class="text-danger small mt-1">{{ form.payment_date.errors }}</div>
+                                            {% endif %}
+                                        </div>
+                                        
+                                        <div class="mb-3">
+                                            <label for="id_notes" class="form-label fw-bold">Notes</label>
+                                            {{ form.notes }}
+                                            {% if form.notes.errors %}
+                                                <div class="text-danger small mt-1">{{ form.notes.errors }}</div>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="d-flex justify-content-between mt-4">
+                            <button type="reset" class="btn btn-outline-secondary">
+                                <i class="fas fa-undo me-1"></i> Reset
+                            </button>
+                            <button type="submit" class="btn btn-primary px-4">
+                                <i class="fas fa-save me-1"></i>
+                                {% if form.instance.pk %}Update Payroll{% else %}Create Payroll{% endif %}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .card {
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+        transition: all 0.3s ease;
+    }
+    .card:hover {
+        box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+    }
+    .card-header {
+        border-bottom: none;
+        padding: 1rem 1.5rem;
+    }
+    .form-control, .form-select {
+        border-radius: 8px;
+        padding: 0.5rem 1rem;
+        border: 1px solid #ced4da;
+        transition: all 0.3s ease;
+    }
+    .form-control:focus, .form-select:focus {
+        border-color: #86b7fe;
+        box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+    }
+    .form-label {
+        font-weight: 500;
+        margin-bottom: 0.5rem;
+    }
+    .input-group-text {
+        background-color: #f8f9fa;
+        border-radius: 8px;
+    }
+    .btn {
+        border-radius: 8px;
+        padding: 0.5rem 1.5rem;
+        font-weight: 500;
+        transition: all 0.3s ease;
+    }
+    .btn-primary {
+        background: linear-gradient(135deg, #0d6efd, #0b5ed7);
+        border: none;
+    }
+    .btn-outline-secondary {
+        border: 1px solid #ced4da;
+    }
+    .btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    }
+    .invalid-feedback {
+        display: block;
+        margin-top: 0.25rem;
+    }
+    .form-switch .form-check-input {
+        width: 3em;
+        height: 1.5em;
+        margin-left: 0;
+    }
+    .form-switch .form-check-label {
+        margin-left: 0.5rem;
+    }
+    .table-sm td, .table-sm th {
+        padding: 0.3rem;
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize datepickers
+    const startDateInput = document.getElementById('id_pay_period_start');
+    const endDateInput = document.getElementById('id_pay_period_end');
+    const paymentDateInput = document.getElementById('id_payment_date');
+    
+    if (startDateInput) {
+        flatpickr(startDateInput, {
+            dateFormat: "Y-m-d",
+            allowInput: true,
+            onChange: function(selectedDates, dateStr) {
+                if (endDateInput.value && new Date(dateStr) > new Date(endDateInput.value)) {
+                    endDateInput.value = dateStr;
+                }
+            }
+        });
+    }
+    
+    if (endDateInput) {
+        flatpickr(endDateInput, {
+            dateFormat: "Y-m-d",
+            allowInput: true,
+            minDate: startDateInput ? startDateInput.value : null
+        });
+    }
+    
+    if (paymentDateInput) {
+        flatpickr(paymentDateInput, {
+            dateFormat: "Y-m-d",
+            allowInput: true,
+            maxDate: "today"
+        });
+    }
+    
+    // Toggle payment date field
+    const isPaidCheckbox = document.getElementById('id_is_paid');
+    const paymentDateField = document.getElementById('paymentDateField');
+    
+    function togglePaymentDate() {
+        paymentDateField.style.display = isPaidCheckbox.checked ? 'block' : 'none';
+        if (isPaidCheckbox.checked && !paymentDateInput.value) {
+            paymentDateInput.value = new Date().toISOString().split('T')[0];
+        }
+    }
+    
+    if (isPaidCheckbox) {
+        isPaidCheckbox.addEventListener('change', togglePaymentDate);
+        togglePaymentDate(); // Initial check
+    }
+    
+    // Form validation
+    const forms = document.querySelectorAll('.needs-validation');
+    
+    Array.from(forms).forEach(form => {
+        form.addEventListener('submit', function(event) {
+            if (!form.checkValidity()) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+            
+            form.classList.add('was-validated');
+        }, false);
+    });
+    
+    // Auto-format salary fields
+    const salaryFields = [
+        document.getElementById('id_basic_salary'),
+        document.getElementById('id_allowances'),
+        document.getElementById('id_tax'),
+        document.getElementById('id_deductions')
+    ];
+    
+    salaryFields.forEach(field => {
+        if (field) {
+            field.addEventListener('blur', function() {
+                let value = parseFloat(this.value);
+                if (!isNaN(value)) {
+                    this.value = value.toFixed(2);
+                    calculateSummary();
+                }
+            });
+            
+            field.addEventListener('input', calculateSummary);
+        }
+    });
+    
+    // Overtime calculation fields
+    const overtimeHoursInput = document.getElementById('id_overtime_hours');
+    const overtimeRateInput = document.getElementById('id_overtime_rate');
+    
+    if (overtimeHoursInput) overtimeHoursInput.addEventListener('input', calculateOvertime);
+    if (overtimeRateInput) overtimeRateInput.addEventListener('input', calculateOvertime);
+    
+    // Calculate overtime pay
+    function calculateOvertime() {
+        const hours = parseFloat(overtimeHoursInput.value) || 0;
+        const rate = parseFloat(overtimeRateInput.value) || 1.5;
+        const basicSalary = parseFloat(document.getElementById('id_basic_salary').value) || 0;
+        
+        const hourlyRate = basicSalary / 160;
+        const overtimePay = hours * rate * hourlyRate;
+        
+        document.getElementById('overtimeCalculation').textContent = hours;
+        document.getElementById('overtimeRateDisplay').textContent = rate;
+        document.getElementById('basicSalaryDisplay').textContent = basicSalary.toFixed(2);
+        document.getElementById('overtimeResult').textContent = overtimePay.toFixed(2);
+        
+        calculateSummary();
+    }
+    
+    // Calculate and update summary
+    function calculateSummary() {
+        const basicSalary = parseFloat(document.getElementById('id_basic_salary').value) || 0;
+        const allowances = parseFloat(document.getElementById('id_allowances').value) || 0;
+        const tax = parseFloat(document.getElementById('id_tax').value) || 0;
+        const deductions = parseFloat(document.getElementById('id_deductions').value) || 0;
+        
+        // Get overtime pay from calculation display
+        const overtimePay = parseFloat(document.getElementById('overtimeResult').textContent) || 0;
+        
+        const grossSalary = basicSalary + overtimePay + allowances;
+        const totalDeductions = tax + deductions;
+        const netSalary = grossSalary - totalDeductions;
+        
+        document.getElementById('summaryBasic').textContent = basicSalary.toFixed(2);
+        document.getElementById('summaryOvertime').textContent = overtimePay.toFixed(2);
+        document.getElementById('summaryAllowances').textContent = allowances.toFixed(2);
+        document.getElementById('summaryGross').textContent = grossSalary.toFixed(2);
+        document.getElementById('summaryTax').textContent = tax.toFixed(2);
+        document.getElementById('summaryDeductions').textContent = deductions.toFixed(2);
+        document.getElementById('summaryNet').textContent = netSalary.toFixed(2);
+    }
+    
+    // Initial calculations
+    calculateOvertime();
+    calculateSummary();
+});
+</script>
+{% endblock %}
